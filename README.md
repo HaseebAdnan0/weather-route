@@ -3,6 +3,8 @@
 Compares three truck routes by the weather the truck meets on each one, and
 recommends the safest. React and TypeScript in front, Django REST behind.
 
+**Live: https://weather.haseebadnan.com**
+
 ## Run it
 
 Needs Python 3.13+ and Node 22+. No API keys.
