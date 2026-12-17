@@ -1,0 +1,687 @@
+/* Overpass descends from Highway Gothic, the typeface of US road signs.
+   Ink and yellow come from the diamond warning sign. */
+:root {
+  --ink: #1b2430;
+  --ink-soft: #55606e;
+  --paper: #ffffff;
+  --shoulder: #eef1f4;
+  --line: #d3d9e0;
+  --edge: #8793a1;
+  --sign: #f6b519;
+  --link: #1d4f91;
+
+  --risk-low: #2f8f83;
+  --risk-moderate: #f2b61b;
+  --risk-high: #ee7a1c;
+  --risk-severe: #cf2438;
+  --risk-no-travel: #5a1a6b;
+
+  font: 400 16px/1.45 'Overpass Variable', sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+fieldset,
+legend {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Layout */
+
+.app {
+  display: grid;
+  grid-template-columns: 430px minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.panel {
+  overflow-y: auto;
+  padding: 20px 24px 32px;
+  border-right: 1px solid var(--line);
+}
+
+.panel h1 {
+  margin-bottom: 14px;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.map {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Form */
+
+.trip-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.field {
+  position: relative;
+  min-width: 0;
+}
+
+.field label,
+.segments legend {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.field input {
+  width: 100%;
+  height: 42px;
+  padding: 4px 8px 0 10px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--paper);
+}
+
+.field input[type='datetime-local'] {
+  padding-right: 4px;
+  font-size: 0.9rem;
+}
+
+.place ul {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 0;
+  width: max-content;
+  min-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  background: var(--paper);
+}
+
+.place li {
+  padding: 8px 12px 5px;
+  cursor: pointer;
+}
+
+.place li:hover,
+.place li[aria-selected='true'] {
+  background: var(--shoulder);
+}
+
+.trip-form .segments,
+.primary {
+  grid-column: 1 / -1;
+}
+
+.segments {
+  display: flex;
+}
+
+.trip-form .segments {
+  flex-wrap: wrap;
+}
+
+.segments label {
+  position: relative;
+  flex: 1;
+}
+
+.segments label + label {
+  margin-left: -1px;
+}
+
+.segments input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segments span {
+  position: relative;
+  display: block;
+  padding: 8px 12px 5px;
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.segments label:first-of-type span {
+  border-radius: 4px 0 0 4px;
+}
+
+.segments label:last-of-type span {
+  border-radius: 0 4px 4px 0;
+}
+
+.segments input:checked + span {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.segments input:focus-visible + span {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.primary {
+  height: 46px;
+  padding-top: 4px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--sign);
+  font-weight: 700;
+}
+
+.primary:hover {
+  background: #ffc53a;
+}
+
+.primary:disabled {
+  background: var(--shoulder);
+  cursor: progress;
+}
+
+.hint,
+.error {
+  margin-top: 18px;
+  color: var(--ink-soft);
+}
+
+.error {
+  padding-left: 12px;
+  border-left: 4px solid var(--risk-severe);
+  color: var(--ink);
+}
+
+/* Routes */
+
+.verdict {
+  margin: 22px 0 14px;
+}
+
+.verdict h2 {
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.verdict p {
+  margin-top: 4px;
+  color: var(--ink-soft);
+}
+
+.verdict.stop {
+  padding: 14px 16px 12px;
+  border-radius: 6px;
+  background: var(--risk-no-travel);
+  color: var(--paper);
+}
+
+.verdict.stop p {
+  color: inherit;
+}
+
+.routes li {
+  margin: 0 -24px;
+  border-top: 1px solid var(--line);
+}
+
+.routes li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.routes button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  width: 100%;
+  padding: 12px 24px 10px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.routes button:hover {
+  background: #f7f9fa;
+}
+
+.routes .selected button {
+  background: var(--shoulder);
+}
+
+.routes button:focus-visible {
+  outline-offset: -3px;
+}
+
+.route-name,
+.route-time {
+  font-size: 1.06rem;
+  font-weight: 700;
+}
+
+.route-name em {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 3px 7px 0;
+  border-radius: 3px;
+  background: var(--sign);
+  font-size: 0.78rem;
+  font-style: normal;
+  vertical-align: 1px;
+}
+
+.route-detail {
+  grid-column: 1 / -1;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+/* The strip is the road: ink shoulders, weather as the surface. */
+.strip {
+  grid-column: 1 / -1;
+  position: relative;
+  display: flex;
+  height: 22px;
+  margin: 6px 0;
+  border: solid var(--ink);
+  border-width: 3px 0;
+}
+
+.strip span {
+  flex: 0 1 0;
+}
+
+.strip i {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 10px;
+  margin-left: -5px;
+  border: 2px solid var(--paper);
+  border-radius: 3px;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+/* Checkpoints */
+
+.checkpoints {
+  margin-top: 22px;
+}
+
+.checkpoints h3 {
+  margin-bottom: 6px;
+  font-size: 1.06rem;
+}
+
+.checkpoints table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.checkpoints th {
+  position: sticky;
+  top: -20px;
+  padding: 8px 4px 4px;
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-weight: 600;
+  text-align: right;
+}
+
+.checkpoints td {
+  padding: 5px 4px 3px;
+  border-top: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.checkpoints :is(th, td):first-child {
+  text-align: left;
+}
+
+.checkpoints tbody tr {
+  cursor: pointer;
+}
+
+.checkpoints tbody tr:hover {
+  background: var(--shoulder);
+}
+
+.checkpoints td button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font-weight: 600;
+}
+
+.note {
+  margin-top: 10px;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+}
+
+.chip {
+  display: inline-block;
+  padding: 3px 7px 0;
+  border-radius: 3px;
+  color: var(--paper);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.chip.low {
+  background: #23766c;
+}
+
+.chip.moderate {
+  background: var(--risk-moderate);
+  color: var(--ink);
+}
+
+.chip.high {
+  background: var(--risk-high);
+  color: var(--ink);
+}
+
+.chip.severe {
+  background: var(--risk-severe);
+}
+
+.chip.no_travel {
+  background: var(--risk-no-travel);
+}
+
+/* Forecast bar */
+
+.forecast {
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.forecast-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 0.86rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend i {
+  width: 14px;
+  height: 14px;
+  margin-top: -4px;
+  border-radius: 2px;
+}
+
+.legend small,
+.legend .unit {
+  color: var(--ink-soft);
+  font-size: inherit;
+}
+
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 46px;
+  margin-top: 10px;
+}
+
+.forecast-message {
+  min-height: 46px;
+  margin-top: 10px;
+}
+
+.forecast-message button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.play {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--sign);
+}
+
+.play:disabled {
+  background: var(--shoulder);
+  cursor: progress;
+}
+
+.play svg {
+  display: block;
+  width: 18px;
+  margin: auto;
+}
+
+.slider {
+  flex: 1;
+  min-width: 0;
+}
+
+.slider input {
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.timeline output {
+  flex: none;
+  width: 150px;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline strong {
+  display: block;
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+
+/* Map markers */
+
+.map.maplibregl-map {
+  font: inherit;
+}
+
+.end-marker {
+  padding: 5px 9px 2px;
+  border: 2px solid var(--paper);
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.86rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.truck-marker {
+  width: 20px;
+  height: 20px;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  background: var(--sign);
+  box-shadow: 0 0 0 2px var(--paper);
+  pointer-events: none;
+}
+
+.maplibregl-popup {
+  z-index: 3;
+  pointer-events: none;
+}
+
+.maplibregl-popup-content {
+  padding: 10px 12px 8px;
+  border-radius: 4px;
+  font-size: 0.88rem;
+}
+
+.maplibregl-popup-content strong {
+  display: block;
+}
+
+.maplibregl-popup-content .chip {
+  margin: 3px 0;
+}
+
+/* Phones: form, then map, then routes */
+@media (max-width: 860px) {
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+
+  .panel {
+    display: contents;
+  }
+
+  .panel > * {
+    margin-inline: 16px;
+  }
+
+  .panel h1 {
+    margin-top: 16px;
+  }
+
+  .stage {
+    order: 1;
+    height: 78dvh;
+    margin-top: 18px;
+  }
+
+  .panel > section {
+    order: 2;
+  }
+
+  .panel > .checkpoints {
+    margin-bottom: 32px;
+  }
+
+  .routes li {
+    margin: 0 -16px;
+  }
+
+  .routes button {
+    padding-inline: 16px;
+  }
+
+  .checkpoints th {
+    position: static;
+  }
+
+  .forecast {
+    padding: 10px 16px;
+  }
+
+  .forecast .segments {
+    width: 100%;
+  }
+
+  .segments span {
+    padding-inline: 4px;
+  }
+
+  .timeline {
+    gap: 12px;
+  }
+
+  .timeline output {
+    width: 112px;
+  }
+}
