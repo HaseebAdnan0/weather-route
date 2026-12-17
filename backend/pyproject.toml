@@ -1,0 +1,29 @@
+[tool.black]
+line-length = 79
+extend-exclude = "/(\\.venv)/"
+
+[tool.isort]
+profile = "black"
+line_length = 79
+skip = [".venv"]
+
+[tool.mypy]
+python_version = "3.13"
+exclude = ["^\\.venv/"]
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+check_untyped_defs = true
+ignore_missing_imports = true
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_calls = false
+disallow_untyped_defs = false
+
+[tool.django-stubs]
+django_settings_module = "config.settings"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+testpaths = ["tests"]

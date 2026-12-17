@@ -1,0 +1,4 @@
+[flake8]
+exclude = .git,__pycache__,.venv,migrations
+max-complexity = 10
+extend-ignore = E203
